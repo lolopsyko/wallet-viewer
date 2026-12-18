@@ -45,3 +45,7 @@ L'app cherche les cartes dans `Passes/` à côté de l'app, puis dans `~/Library
 | `macos/main.swift` | App Cocoa + WebKit |
 | `macos/make_icon.swift` | Génère l'icône de l'app |
 | `macos/qrcode.min.js` | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) 1.4.4 (MIT), embarqué pour le hors-ligne |
+
+## Licence
+
+[MIT](LICENSE) © 2026 lolopsyko. `macos/qrcode.min.js` reste sous sa propre licence MIT (© Kazuhiko Arase).
