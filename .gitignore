@@ -1,0 +1,22 @@
+# Données personnelles Apple Wallet (copie de ~/Library/Passes) — ne jamais publier
+Passes/
+*.pkpass
+*.sqlite
+*.archive
+
+# Fichiers générés (contiennent les données des cartes)
+index.html
+
+# Sortie de build macOS
+Mon Wallet.app/
+*.app/
+.build-macos/
+
+# macOS
+.DS_Store
+._*
+
+# Python
+__pycache__/
+*.pyc
+.venv/

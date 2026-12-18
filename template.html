@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon Wallet</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<style>
+  :root { --ground:#f2f2f7; --ink:#1c1c1e; --muted:#6e6e73; --chip:#fff; --line:#d1d1d6; }
+  @media (prefers-color-scheme: dark) { :root { --ground:#000; --ink:#f2f2f7; --muted:#98989f; --chip:#1c1c1e; --line:#38383a; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--ground); color:var(--ink); font:14px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:color-mix(in srgb, var(--ground) 85%, transparent); backdrop-filter:blur(20px); -webkit-backdrop-filter:blur(20px); padding:16px clamp(16px,4vw,40px) 12px; border-bottom:1px solid var(--line); }
+  h1 { margin:0 0 10px; font-size:28px; letter-spacing:-.02em; }
+  h1 small { font-size:14px; color:var(--muted); font-weight:500; margin-left:8px; }
+  .bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  input[type=search] { flex:1 1 220px; min-width:0; padding:9px 12px; border-radius:10px; border:1px solid var(--line); background:var(--chip); color:var(--ink); font:inherit; }
+  .chips button { border:1px solid var(--line); background:var(--chip); color:var(--ink); padding:7px 12px; border-radius:999px; font:inherit; cursor:pointer; }
+  .chips button[aria-pressed=true] { background:var(--ink); color:var(--ground); border-color:var(--ink); }
+  main { padding:8px clamp(16px,4vw,40px) 60px; }
+  h2.type { font-size:26px; margin:36px 0 4px; letter-spacing:-.01em; padding-bottom:8px; border-bottom:1px solid var(--line); }
+  h2.type span { font-size:15px; color:var(--muted); font-weight:500; margin-left:6px; }
+  h3 { font-size:17px; margin:22px 0 12px; color:var(--muted); font-weight:600; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:18px; align-items:start; }
+
+  .pass { position:relative; border-radius:14px; overflow:hidden; cursor:pointer; padding:12px 14px 14px; min-height:190px; box-shadow:0 1px 2px rgba(0,0,0,.15), 0 6px 18px rgba(0,0,0,.08); transition:transform .15s; isolation:isolate; content-visibility:auto; contain-intrinsic-size:auto 220px; }
+  .pass:hover { transform:translateY(-3px); }
+  .pass.voided { opacity:.55; filter:grayscale(.4); }
+  .pass .bgimg { position:absolute; inset:-20px; background-size:cover; background-position:center; filter:blur(14px) saturate(1.2); z-index:-1; opacity:.9; }
+  .top { display:flex; align-items:center; gap:10px; min-height:34px; }
+  .top img.logo { max-height:30px; max-width:120px; object-fit:contain; }
+  .top .ltext { font-weight:600; font-size:15px; flex:1; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+  .top .hdr { margin-left:auto; text-align:right; }
+  .strip { margin:10px -14px 0; height:96px; background-size:cover; background-position:center; position:relative; }
+  .strip .row { position:absolute; left:14px; bottom:8px; right:14px; }
+  .row { display:flex; gap:14px; margin-top:10px; flex-wrap:wrap; }
+  .row.prim { align-items:flex-end; }
+  .f { min-width:0; }
+  .f .l { font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.03em; }
+  .f .v { font-size:14px; overflow:hidden; text-overflow:ellipsis; }
+  .prim .f .v { font-size:22px; font-weight:400; line-height:1.15; }
+  .bp .prim .f .v { font-size:34px; letter-spacing:.02em; }
+  .bp .arrow { font-size:26px; padding-bottom:4px; }
+  .thumb { float:right; width:70px; height:94px; object-fit:contain; margin:8px 0 0 10px; border-radius:4px; }
+  .void-tag { position:absolute; right:10px; bottom:8px; font-size:10px; font-weight:700; letter-spacing:.06em; padding:2px 6px; border-radius:4px; background:rgba(0,0,0,.45); color:#fff; }
+
+  dialog { border:0; padding:0; background:transparent; max-width:min(420px, calc(100vw - 32px)); width:100%; max-height:calc(100vh - 32px); }
+  dialog::backdrop { background:rgba(0,0,0,.55); backdrop-filter:blur(4px); }
+  .sheet { background:var(--chip); color:var(--ink); border-radius:16px; overflow:hidden; }
+  .sheet .pass { cursor:default; border-radius:0; box-shadow:none; }
+  .sheet .pass:hover { transform:none; }
+  .code { background:#fff; color:#000; margin:14px auto 4px; padding:10px; border-radius:8px; width:max-content; max-width:90%; text-align:center; font-size:12px; word-break:break-all; }
+  .code svg, .code img { display:block; width:170px; height:170px; margin:0 auto 6px; }
+  .back { padding:6px 16px 16px; }
+  .back div { padding:10px 0; border-bottom:1px solid var(--line); }
+  .back div:last-child { border:0; }
+  .back b { display:block; font-size:12px; color:var(--muted); font-weight:500; margin-bottom:2px; }
+  .back span { white-space:pre-wrap; word-break:break-word; }
+  .close { position:sticky; top:0; float:right; margin:10px; z-index:3; border:0; width:30px; height:30px; border-radius:50%; background:rgba(0,0,0,.45); color:#fff; font-size:16px; cursor:pointer; }
+  .empty { color:var(--muted); padding:40px 0; text-align:center; }
+  .del { position:absolute; top:8px; right:8px; z-index:4; width:28px; height:28px; border:0; border-radius:50%; background:rgba(0,0,0,.55); color:#fff; font-size:14px; line-height:28px; cursor:pointer; opacity:0; transition:opacity .15s; }
+  .pass:hover .del, .del:focus-visible { opacity:1; }
+  @media (hover:none) { .del { opacity:.85; } }
+  .chips button.hid[aria-pressed=true] { background:#ff3b30; border-color:#ff3b30; color:#fff; }
+  .actions { padding:4px 16px 16px; }
+  .actions button { width:100%; padding:11px; border-radius:10px; border:1px solid var(--line); background:transparent; color:#ff3b30; font:inherit; font-weight:600; cursor:pointer; }
+  .actions button.restore { color:#0a84ff; }
+  .toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); z-index:10; display:flex; gap:14px; align-items:center; padding:10px 16px; border-radius:12px; background:var(--ink); color:var(--ground); box-shadow:0 6px 24px rgba(0,0,0,.25); max-width:calc(100vw - 32px); }
+  .toast[hidden] { display:none; }
+  .toast button { border:0; background:none; color:#0a84ff; font:inherit; font-weight:600; cursor:pointer; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Wallet <small id="count"></small></h1>
+  <div class="bar">
+    <input type="search" id="q" placeholder="Rechercher (artiste, lieu, compagnie…)">
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+<main id="list"></main>
+<div class="toast" id="toast" hidden><span id="toastMsg"></span><button id="undo">Annuler</button></div>
+<dialog id="dlg"><div class="sheet" id="sheet"></div></dialog>
+
+<script>
+const PASSES = __DATA__;
+const TYPES = { all:"Toutes", eventTicket:"Billets", boardingPass:"Embarquement", storeCard:"Fidélité", coupon:"Coupons", generic:"Autres" };
+const TRANSIT = { PKTransitTypeAir:"✈︎", PKTransitTypeTrain:"🚆", PKTransitTypeBus:"🚌", PKTransitTypeBoat:"⛴", PKTransitTypeGeneric:"→" };
+let filter = "all", query = "", showHidden = false;
+
+// Cartes masquées : uniquement l'affichage, les fichiers .pkpass ne sont pas touchés.
+const HIDDEN_KEY = "wallet.hidden";
+// Dans l'app macOS, la liste est fournie par window.__HIDDEN__ et sauvegardée côté natif (UserDefaults).
+const nativeStore = window.webkit?.messageHandlers?.hidden;
+const hidden = new Set(window.__HIDDEN__ || (() => { try { return JSON.parse(localStorage.getItem(HIDDEN_KEY)) || []; } catch { return []; } })());
+const saveHidden = () => {
+  if (nativeStore) { nativeStore.postMessage([...hidden]); return; }
+  try { localStorage.setItem(HIDDEN_KEY, JSON.stringify([...hidden])); } catch {}
+};
+
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+function fmt(v) {
+  if (typeof v === "string" && ISO.test(v)) {
+    const d = new Date(v);
+    if (!isNaN(d)) return d.toLocaleString("fr-FR", { dateStyle:"medium", timeStyle:"short" });
+  }
+  return v;
+}
+const field = (f, color) => `<div class="f"><div class="l" style="color:${color}">${esc(f.label)}</div><div class="v">${esc(fmt(f.value))}</div></div>`;
+const row = (list, color, cls="") => list?.length ? `<div class="row ${cls}">${list.map(f => field(f, color)).join("")}</div>` : "";
+
+function card(p, actions = false) {
+  const fg = p.fg || "#000", bg = p.bg || "#fff", lc = p.label || fg, F = p.fields;
+  const useBg = p.style === "eventTicket" && p.img.background && !p.img.strip;
+  let prim;
+  if (p.style === "boardingPass" && F.primaryFields.length >= 2) {
+    prim = `<div class="row prim">${field(F.primaryFields[0], lc)}<div class="arrow">${TRANSIT[p.transit] || "→"}</div>${field(F.primaryFields[1], lc)}</div>`;
+  } else prim = row(F.primaryFields, lc, "prim");
+  const thumb = p.img.thumbnail && !p.img.strip && p.style !== "boardingPass" ? `<img class="thumb" loading="lazy" src="${p.img.thumbnail}" alt="">` : "";
+  const body = p.img.strip
+    ? `<div class="strip" style="background-image:url('${p.img.strip}')">${prim}</div>`
+    : thumb + prim;
+  return `<div class="pass ${p.style === "boardingPass" ? "bp" : ""} ${p.voided ? "voided" : ""}" data-id="${esc(p.id)}" style="background:${bg};color:${fg}">
+    ${actions ? `<button class="del" data-del="${esc(p.id)}" title="${hidden.has(p.id) ? "Restaurer" : "Masquer"}" aria-label="${hidden.has(p.id) ? "Restaurer" : "Masquer"}">${hidden.has(p.id) ? "↺" : "✕"}</button>` : ""}
+    ${useBg ? `<div class="bgimg" style="background-image:url('${p.img.background}')"></div>` : ""}
+    <div class="top">
+      ${p.img.logo ? `<img class="logo" loading="lazy" src="${p.img.logo}" alt="">` : ""}
+      <div class="ltext">${esc(p.logoText)}</div>
+      <div class="hdr">${F.headerFields.map(f => field(f, lc)).join("")}</div>
+    </div>
+    ${body}
+    ${row(F.secondaryFields, lc)}
+    ${row(F.auxiliaryFields, lc)}
+    ${p.voided ? `<span class="void-tag">EXPIRÉ</span>` : ""}
+  </div>`;
+}
+
+function barcode(b) {
+  if (!b?.message) return "";
+  let img = "";
+  if (b.format === "PKBarcodeFormatQR" && window.qrcode) {
+    try { const q = qrcode(0, "M"); q.addData(b.message); q.make(); img = q.createSvgTag({ cellSize:4, margin:0, scalable:true }); } catch {}
+  }
+  const label = b.alt || (img ? "" : `${b.format?.replace("PKBarcodeFormat","")} · ${b.message}`);
+  return `<div class="code">${img}${esc(label)}</div>`;
+}
+
+function openPass(id) {
+  const p = PASSES.find(x => x.id === id);
+  const back = [...p.fields.backFields].filter(f => f.value !== "" && f.value != null);
+  document.getElementById("sheet").innerHTML =
+    `<button class="close" aria-label="Fermer">✕</button>` + card(p) + barcode(p.barcode) +
+    `<div class="back"><div><b>Émetteur</b><span>${esc(p.org)}${p.desc ? " — " + esc(p.desc) : ""}</span></div>` +
+    back.map(f => `<div><b>${esc(f.label)}</b><span>${esc(fmt(f.value))}</span></div>`).join("") + `</div>` +
+    `<div class="actions">${hidden.has(id)
+      ? `<button class="restore" data-del="${esc(id)}">Réafficher cette carte</button>`
+      : `<button data-del="${esc(id)}">Supprimer de la liste</button>`}</div>`;
+  const d = document.getElementById("dlg");
+  d.showModal(); d.scrollTop = 0;
+}
+
+function haystack(p) {
+  return (p._h ??= [p.org, p.desc, p.logoText, ...Object.values(p.fields).flat().flatMap(f => [f.label, f.value])].join(" ").toLowerCase());
+}
+
+const ORDER = ["eventTicket", "boardingPass", "storeCard", "coupon", "generic"];
+const ts = p => { const t = Date.parse(p.date); return isNaN(t) ? Infinity : t; };
+PASSES.sort((a, b) => ORDER.indexOf(a.style) - ORDER.indexOf(b.style) || ts(a) - ts(b));
+
+function groupBy(list, key) {
+  const m = new Map();
+  for (const p of list) { const k = key(p); (m.get(k) || m.set(k, []).get(k)).push(p); }
+  return [...m];
+}
+
+function toggleHidden(id) {
+  const wasHidden = hidden.has(id);
+  wasHidden ? hidden.delete(id) : hidden.add(id);
+  saveHidden(); render();
+  toast(wasHidden ? "Carte réaffichée" : "Carte supprimée de la liste", () => { wasHidden ? hidden.add(id) : hidden.delete(id); saveHidden(); render(); });
+}
+
+let toastTimer;
+function toast(msg, undo) {
+  const t = document.getElementById("toast");
+  document.getElementById("toastMsg").textContent = msg;
+  document.getElementById("undo").onclick = () => { undo(); t.hidden = true; };
+  t.hidden = false; clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.hidden = true, 5000);
+}
+
+function render() {
+  const list = PASSES.filter(p => hidden.has(p.id) === showHidden && (filter === "all" || p.style === filter) && (!query || haystack(p).includes(query)));
+  document.getElementById("count").textContent = `${list.length} carte${list.length > 1 ? "s" : ""}${showHidden ? " masquée" + (list.length > 1 ? "s" : "") : ""}`;
+  const hb = document.getElementById("hidBtn");
+  hb.textContent = `Masquées (${hidden.size})`; hb.hidden = !hidden.size && !showHidden;
+  document.getElementById("list").innerHTML = list.length
+    ? groupBy(list, p => p.style).map(([type, ps]) =>
+        `<section><h2 class="type">${TYPES[type]} <span>${ps.length}</span></h2>` +
+        groupBy(ps, p => p.date.slice(0, 4) || "Sans date").map(([y, yp]) =>
+          `<h3>${y} · ${yp.length}</h3><div class="grid">${yp.map(p => card(p, true)).join("")}</div>`).join("") +
+        `</section>`).join("")
+    : `<div class="empty">${showHidden ? "Aucune carte masquée." : "Aucune carte ne correspond."}</div>`;
+}
+
+const chips = document.getElementById("chips");
+const present = new Set(PASSES.map(p => p.style));
+chips.innerHTML = Object.entries(TYPES).filter(([k]) => k === "all" || present.has(k))
+  .map(([k, v]) => `<button data-t="${k}" aria-pressed="${k === filter}">${v}</button>`).join("") +
+  `<button class="hid" id="hidBtn" aria-pressed="false"></button>`;
+chips.onclick = e => {
+  if (e.target.id === "hidBtn") { showHidden = !showHidden; e.target.setAttribute("aria-pressed", showHidden); render(); return; }
+  const t = e.target.dataset.t; if (!t) return; filter = t;
+  chips.querySelectorAll("button[data-t]").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t)); render(); };
+let timer; document.getElementById("q").oninput = e => { clearTimeout(timer); timer = setTimeout(() => { query = e.target.value.trim().toLowerCase(); render(); }, 120); };
+document.getElementById("list").onclick = e => {
+  const del = e.target.closest(".del"); if (del) { e.stopPropagation(); toggleHidden(del.dataset.del); return; }
+  const c = e.target.closest(".pass"); if (c) openPass(c.dataset.id); };
+const dlg = document.getElementById("dlg");
+dlg.onclick = e => {
+  const del = e.target.closest(".actions [data-del]"); if (del) { dlg.close(); toggleHidden(del.dataset.del); return; }
+  if (e.target === dlg || e.target.closest(".close")) dlg.close(); };
+render();
+</script>
+</body>
+</html>
